@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registration</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", "Noto Sans Bengali", sans-serif; background: linear-gradient(160deg,#0d0d14,#2a1205); color: #fff; min-height: 100vh; padding: 24px 16px; }
+  .card { max-width: 440px; margin: 0 auto 20px; background: #171722; border: 1px solid #ff7a1a55; border-radius: 16px; padding: 24px; }
+  h1 { text-align: center; color: #ff9a2e; font-size: 1.5rem; }
+  h2 { color: #ff9a2e; font-size: 1.1rem; margin-bottom: 10px; }
+  .sub { text-align: center; color: #aaa; margin: 6px 0 18px; font-size: .9rem; }
+  label { display: block; margin: 12px 0 5px; font-size: .9rem; color: #ddd; }
+  input { width: 100%; padding: 12px; border-radius: 9px; border: 1px solid #444; background: #0f0f17; color: #fff; font-size: 1rem; }
+  input:focus { outline: none; border-color: #ff7a1a; }
+  button { cursor: pointer; border: none; border-radius: 9px; font-weight: bold; }
+  .main-btn { width: 100%; margin-top: 20px; padding: 14px; font-size: 1.05rem; background: linear-gradient(90deg,#ff5a00,#ffb000); color: #111; text-transform: uppercase; }
+  .main-btn:disabled { opacity: .6; cursor: wait; }
+  #msg { margin-top: 12px; text-align: center; min-height: 20px; }
+  .team { border: 1px solid #333; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+  .small { padding: 7px 12px; background: #ff7a1a; color: #111; }
+  .del { background: #552222; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>ALPHA RASH E-SPORTS</h1>
+  <p class="sub">📄স্কোয়াড রেজিস্ট্রেশন ফর্ম📄</p>
+
+  <form id="form">
+    <label for="team">1/ team name"</label>
+    <input id="team" maxlength="30" placeholder="Team Name" required>
+
+    <label for="p1">2/ PLAYER UID 1</label>
+    <input id="p1" class="uid" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="UID" required>
+
+    <label for="p2">3/ PLAYER UID 2</label>
+    <input id="p2" class="uid" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="UID" required>
+
+    <label for="p3">4/ PLAYER UID 3</label>
+    <input id="p3" class="uid" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="UID" required>
+
+    <label for="p4">5/ PLAYER UID 4</label>
+    <input id="p4" class="uid" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="UID" required>
+
+    <button class="main-btn" id="btn" type="submit">Registration Now</button>
+    <p id="msg" role="status"></p>
+  </form>
+</div>
+
+<div class="card" id="listCard">
+  <h2>রেজিস্টার্ড টিম (<span id="count">0</span>)</h2>
+  <div id="list"></div>
+</div>
+
+<script>
+// অনলাইনে সবার ডাটা জমা নিতে এখানে Google Apps Script এর Web App URL বসান
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgrZWWXWGRFNHK3BjvR2HiQdw9ws5RPrPy4QHPL5TZcJ-tFr4FpULC9RrJWxq20ahh/exec";
+
+const KEY = "ff_teams";
+const $ = id => document.getElementById(id);
+let memory = [];
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || memory; }
+  catch (e) { return memory; }
+}
+function save(teams) {
+  memory = teams;
+  try { localStorage.setItem(KEY, JSON.stringify(teams)); } catch (e) {}
+}
+function show(text, ok) {
+  $("msg").textContent = text;
+  $("msg").style.color = ok ? "#5dff8a" : "#ff6b6b";
+}
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function render() {
+  const teams = load();
+  $("count").textContent = teams.length;
+  $("list").replaceChildren();
+  teams.forEach((t, i) => {
+    const box = el("div", "", "team");
+    box.append(el("strong", (i + 1) + ". " + t.team));
+    t.uids.forEach((uid, n) => {
+      const row = el("div", "", "row");
+      const copy = el("button", "UID কপি", "small");
+      copy.onclick = () => navigator.clipboard.writeText(uid)
+        .then(() => copy.textContent = "কপি হয়েছে ✓")
+        .catch(() => prompt("UID কপি করুন:", uid));
+      row.append(el("span", "P" + (n + 1) + ": " + uid), copy);
+      box.append(row);
+    });
+    const del = el("button", "টিম মুছুন", "small del");
+    del.style.marginTop = "10px";
+    del.onclick = () => {
+      if (!confirm(t.team + " টিমটি মুছবেন?")) return;
+      const all = load(); all.splice(i, 1); save(all); render();
+    };
+    box.append(del);
+    $("list").append(box);
+  });
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const team = $("team").value.trim();
+  const uids = [...document.querySelectorAll(".uid")].map(x => x.value.trim());
+  if (!team) return show("টিমের নাম লিখুন।", false);
+  if (new Set(uids).size !== 4) return show("একই UID দুইবার দেওয়া যাবে না।", false);
+
+  if (SCRIPT_URL) {
+    $("btn").disabled = true;
+    show("জমা হচ্ছে...", true);
+    try {
+      const res = await fetch(SCRIPT_URL, { method: "POST", body: new URLSearchParams({ team, uids: uids.join(",") }) });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      show("✅ রেজিস্ট্রেশন সফল হয়েছে!", true);
+      $("form").reset();
+    } catch (err) {
+      show("❌ জমা হয়নি: " + err.message, false);
+    }
+    $("btn").disabled = false;
+    return;
+  }
+
+  const teams = load();
+  if (teams.some(t => t.team.toLowerCase() === team.toLowerCase())) return show("এই নামের টিম আগেই আছে।", false);
+  if (teams.some(t => t.uids.some(u => uids.includes(u)))) return show("কোনো একটি UID আগেই রেজিস্টার করা হয়েছে।", false);
+  save([...teams, { team, uids }]);
+  show("✅ টিম যোগ হয়েছে!", true);
+  $("form").reset();
+  render();
+});
+
+// অনলাইন মোডে অন্যদের UID পেজে দেখানো হবে না
+if (SCRIPT_URL) $("listCard").style.display = "none";
+else render();
+</script>
+</body>
+</html>
